@@ -1,4 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useSesion } from '../sesion/contexto.js'
+import SelectorRancho from './SelectorRancho.jsx'
 
 // Barra superior + contenido. Se usa como ruta padre en App.jsx:
 // las páginas hijas se pintan donde está <Outlet />.
@@ -9,6 +11,8 @@ const enlaces = [
 ]
 
 export default function Layout({ titulo = 'Ovium', children }) {
+  const { sesion, cerrarSesion } = useSesion()
+
   return (
     <div className="layout">
       <header className="layout__barra">
@@ -20,6 +24,14 @@ export default function Layout({ titulo = 'Ovium', children }) {
             </NavLink>
           ))}
         </nav>
+        {sesion && (
+          <div className="layout__sesion">
+            <SelectorRancho />
+            <button type="button" className="layout__salir" onClick={cerrarSesion}>
+              Salir
+            </button>
+          </div>
+        )}
       </header>
       <main className="layout__contenido">{children ?? <Outlet />}</main>
     </div>

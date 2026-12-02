@@ -62,10 +62,15 @@ src/
 ├── main.jsx            # Punto de entrada (BrowserRouter)
 ├── App.jsx             # Rutas: /login y /ranchos
 ├── api.js              # Cliente de la API (usa VITE_API_URL)
+├── ranchos.js          # Lista de ranchos y filtro por productor
+├── sesion/
+│   ├── SesionProvider.jsx  # Sesión, ranchos y rancho activo
+│   └── contexto.js         # useSesion()
 ├── components/
-│   ├── Layout.jsx      # Barra superior + contenido
-│   ├── Tabla.jsx       # Tabla reutilizable
-│   └── Formulario.jsx  # Formulario reutilizable
+│   ├── Layout.jsx          # Barra superior (selector de rancho) + contenido
+│   ├── SelectorRancho.jsx  # Selector de rancho activo
+│   ├── Tabla.jsx           # Tabla reutilizable
+│   └── Formulario.jsx      # Formulario reutilizable
 └── pages/
     ├── Login.jsx
     └── Ranchos.jsx

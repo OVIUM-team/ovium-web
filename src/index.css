@@ -165,3 +165,61 @@ section > button:disabled {
 .estado--error {
   color: var(--color-error);
 }
+
+/* Sesión y selector de rancho (barra superior) */
+.layout__barra {
+  flex-wrap: wrap;
+}
+
+.layout__sesion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.selector-rancho {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.selector-rancho select {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  max-width: 220px;
+}
+
+.layout__salir,
+.boton-pequeno {
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: transparent;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.boton-pequeno {
+  color: var(--color-primario);
+  background: var(--color-superficie);
+  border-color: var(--color-primario);
+}
+
+.layout__salir:hover,
+.boton-pequeno:hover {
+  opacity: 0.85;
+}
+
+hr {
+  margin: 1.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-borde);
+}
