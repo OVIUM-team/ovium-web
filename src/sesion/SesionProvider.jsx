@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { alVencerSesion } from '../api.js'
 import { obtenerRanchos, ranchosDelUsuario } from '../ranchos.js'
 import { useConsulta } from '../useConsulta.js'
 import { SesionContext } from './contexto.js'
@@ -27,11 +29,28 @@ function guardarSesion(sesion) {
 }
 
 export function SesionProvider({ children }) {
+  const navigate = useNavigate()
   const [sesion, setSesion] = useState(leerSesion)
+  const tokenActual = useRef(null)
 
   useEffect(() => {
     guardarSesion(sesion)
+    tokenActual.current = sesion?.token ?? null
   }, [sesion])
+
+  // El token dura 30 minutos. Si la API responde 401 a una petición con token, la sesión
+  // venció: se cierra y se manda al login. Se ignoran los 401 de un token que ya no es el
+  // actual (peticiones viejas) y los repetidos cuando varias peticiones fallan a la vez.
+  useEffect(
+    () =>
+      alVencerSesion((token) => {
+        if (token !== tokenActual.current) return
+        tokenActual.current = null
+        setSesion(null)
+        navigate('/login', { replace: true, state: { sesionVencida: true } })
+      }),
+    [navigate],
+  )
 
   // Los ranchos dependen del token: cambiar de rancho activo no vuelve a pedirlos.
   const {

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Formulario from '../components/Formulario.jsx'
 import api from '../api.js'
 import { useSesion } from '../sesion/contexto.js'
 
 export default function Login() {
   const navigate = useNavigate()
+  const sesionVencida = useLocation().state?.sesionVencida === true
   const { iniciarSesion } = useSesion()
   const [estado, setEstado] = useState(null) // null | 'probando' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('')
@@ -53,6 +54,11 @@ export default function Login() {
   return (
     <section>
       <h1>Login</h1>
+      {sesionVencida && (
+        <p className="estado estado--error" role="alert">
+          Tu sesión venció. Inicia sesión de nuevo.
+        </p>
+      )}
       <Formulario
         campos={[
           { nombre: 'correo', etiqueta: 'Correo', tipo: 'email', requerido: true },
