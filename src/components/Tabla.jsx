@@ -11,11 +11,13 @@
 // - columnas: [{ clave, titulo, render? }]  (render recibe la fila completa)
 // - datos: arreglo de objetos
 // - clavefila: campo único de cada fila (por defecto "id")
+// - claseFila: función opcional que recibe la fila y devuelve una clase CSS para el <tr>
 export default function Tabla({
   columnas,
   datos = [],
   clavefila = 'id',
   vacio = 'No hay datos para mostrar.',
+  claseFila,
 }) {
   return (
     <table className="tabla">
@@ -35,7 +37,7 @@ export default function Tabla({
           </tr>
         ) : (
           datos.map((fila, indice) => (
-            <tr key={fila[clavefila] ?? indice}>
+            <tr key={fila[clavefila] ?? indice} className={claseFila?.(fila)}>
               {columnas.map((columna) => (
                 <td key={columna.clave}>
                   {columna.render ? columna.render(fila) : fila[columna.clave]}

@@ -8,6 +8,7 @@ import SelectorRancho from './SelectorRancho.jsx'
 const enlaces = [
   { to: '/login', texto: 'Login' },
   { to: '/ranchos', texto: 'Ranchos' },
+  { to: '/animales', texto: 'Animales' },
 ]
 
 export default function Layout({ titulo = 'Ovium', children }) {
