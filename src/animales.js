@@ -7,7 +7,16 @@ import api from './api.js'
 // La lista no trae padres, así que se pide el detalle de cada animal y de ahí salen las crías.
 // Es suficiente para el prototipo; con muchos animales conviene un filtro madre_id/padre_id en la API.
 
-// Valores de sexo del dominio: H = hembra, M = macho.
+// La API guarda el sexo como texto libre y hoy devuelve "hembra" y "macho".
+// En la interfaz se trabaja con H = hembra y M = macho; esta función normaliza el valor
+// (acepta "hembra", "macho", "H" y "M", sin importar mayúsculas). Otros valores se dejan igual.
+export function normalizarSexo(sexo) {
+  const valor = String(sexo ?? '').trim().toLowerCase()
+  if (valor === 'hembra' || valor === 'h') return 'H'
+  if (valor === 'macho' || valor === 'm') return 'M'
+  return sexo
+}
+
 export function etiquetaSexo(sexo) {
   if (sexo === 'H') return 'Hembra'
   if (sexo === 'M') return 'Macho'
@@ -43,7 +52,7 @@ export async function obtenerAnimales(token, rancho_id) {
     const detalle = detalles[indice].status === 'fulfilled' ? detalles[indice].value : null
     return {
       id: animal.id,
-      sexo: animal.sexo,
+      sexo: normalizarSexo(animal.sexo),
       razaId: animal.raza_id,
       estado: animal.estado,
       fechaNacimiento: animal.fecha_nacimiento,
