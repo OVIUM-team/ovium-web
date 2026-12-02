@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Tabla from '../components/Tabla.jsx'
 import { useSesion } from '../sesion/contexto.js'
+import { useConsulta } from '../useConsulta.js'
 import {
   etiquetaIdentificador,
   etiquetaRaza,
@@ -10,39 +11,20 @@ import {
 } from '../animales.js'
 
 const filtrosIniciales = { sexo: '', raza: '', estado: 'activo' }
+const SIN_ANIMALES = []
 
 export default function Animales() {
   const { sesion, ranchoActivo } = useSesion()
-  const [animales, setAnimales] = useState([])
-  const [cargando, setCargando] = useState(false)
-  const [error, setError] = useState(null)
   const [filtros, setFiltros] = useState(filtrosIniciales)
 
   const token = sesion?.token
   const ranchoId = ranchoActivo?.id
 
-  useEffect(() => {
-    if (!token || !ranchoId) {
-      setAnimales([])
-      return
-    }
-    let cancelado = false
-    setCargando(true)
-    setError(null)
-    obtenerAnimales(token, ranchoId)
-      .then((datos) => {
-        if (!cancelado) setAnimales(datos)
-      })
-      .catch((err) => {
-        if (!cancelado) setError(err.message)
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false)
-      })
-    return () => {
-      cancelado = true
-    }
-  }, [token, ranchoId])
+  const { datos, cargando, error } = useConsulta(
+    token && ranchoId ? `${token}|${ranchoId}` : null,
+    () => obtenerAnimales(token, ranchoId),
+  )
+  const animales = datos ?? SIN_ANIMALES
 
   const razas = useMemo(
     () => [...new Set(animales.map((a) => a.razaId).filter(Boolean))],

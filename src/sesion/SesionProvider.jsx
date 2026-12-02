@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { obtenerRanchos, ranchosDelUsuario } from '../ranchos.js'
+import { useConsulta } from '../useConsulta.js'
 import { SesionContext } from './contexto.js'
+
+const SIN_RANCHOS = []
 
 // Guarda la sesión en localStorage para no pedir login en cada recarga.
 // Es una comodidad del navegador; la API sigue validando el token.
@@ -25,34 +28,23 @@ function guardarSesion(sesion) {
 
 export function SesionProvider({ children }) {
   const [sesion, setSesion] = useState(leerSesion)
-  const [ranchos, setRanchos] = useState([])
-  const [cargandoRanchos, setCargandoRanchos] = useState(false)
-  const [errorRanchos, setErrorRanchos] = useState(null)
 
   useEffect(() => {
     guardarSesion(sesion)
   }, [sesion])
 
-  const recargarRanchos = useCallback(async () => {
-    if (!sesion) {
-      setRanchos([])
-      return
-    }
-    setCargandoRanchos(true)
-    setErrorRanchos(null)
-    try {
-      const todos = await obtenerRanchos(sesion.token)
-      setRanchos(ranchosDelUsuario(todos, sesion.usuario))
-    } catch (error) {
-      setErrorRanchos(error.message)
-    } finally {
-      setCargandoRanchos(false)
-    }
-  }, [sesion])
+  // Los ranchos dependen del token: cambiar de rancho activo no vuelve a pedirlos.
+  const {
+    datos: todosLosRanchos,
+    cargando: cargandoRanchos,
+    error: errorRanchos,
+    recargar: recargarRanchos,
+  } = useConsulta(sesion ? sesion.token : null, () => obtenerRanchos(sesion.token))
 
-  useEffect(() => {
-    recargarRanchos()
-  }, [recargarRanchos])
+  const ranchos = useMemo(
+    () => (todosLosRanchos ? ranchosDelUsuario(todosLosRanchos, sesion.usuario) : SIN_RANCHOS),
+    [todosLosRanchos, sesion],
+  )
 
   const iniciarSesion = useCallback(({ token, usuario }) => {
     setSesion({ token, usuario, ranchoActivoId: null })

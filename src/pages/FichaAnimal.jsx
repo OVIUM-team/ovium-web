@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useSesion } from '../sesion/contexto.js'
+import { useConsulta } from '../useConsulta.js'
 import {
   etiquetaIdentificador,
   etiquetaRaza,
@@ -8,6 +8,8 @@ import {
   obtenerAnimales,
   obtenerBaja,
 } from '../animales.js'
+
+const SIN_ANIMALES = []
 
 // Enlace a un animal del rancho (madre, padre o cría), o texto si no está registrado.
 function Pariente({ id, etiqueta, animales }) {
@@ -28,38 +30,21 @@ function Pariente({ id, etiqueta, animales }) {
 export default function FichaAnimal() {
   const { animalId } = useParams()
   const { sesion, ranchoActivo } = useSesion()
-  const [animales, setAnimales] = useState([])
-  const [baja, setBaja] = useState(null)
-  const [cargando, setCargando] = useState(false)
-  const [error, setError] = useState(null)
 
   const token = sesion?.token
   const ranchoId = ranchoActivo?.id
 
-  useEffect(() => {
-    if (!token || !ranchoId) return
-    let cancelado = false
-    setCargando(true)
-    setError(null)
-    obtenerAnimales(token, ranchoId)
-      .then(async (datos) => {
-        if (cancelado) return
-        setAnimales(datos)
-        const actual = datos.find((a) => a.id === animalId)
-        const bajaActual =
-          actual?.estado === 'baja' ? await obtenerBaja(token, ranchoId, animalId) : null
-        if (!cancelado) setBaja(bajaActual)
-      })
-      .catch((err) => {
-        if (!cancelado) setError(err.message)
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false)
-      })
-    return () => {
-      cancelado = true
-    }
-  }, [token, ranchoId, animalId])
+  const { datos, cargando, error } = useConsulta(
+    token && ranchoId ? `${token}|${ranchoId}|${animalId}` : null,
+    async () => {
+      const animales = await obtenerAnimales(token, ranchoId)
+      const actual = animales.find((a) => a.id === animalId)
+      const baja = actual?.estado === 'baja' ? await obtenerBaja(token, ranchoId, animalId) : null
+      return { animales, baja }
+    },
+  )
+  const animales = datos?.animales ?? SIN_ANIMALES
+  const baja = datos?.baja ?? null
 
   if (!sesion) {
     return (
