@@ -3,9 +3,8 @@ import api from './api.js'
 // Contrato real de la API (ovium-backend):
 //   GET /ranchos                       -> [{ id, nombre, domicilio, propietario_id, dias_lactancia }]
 //   GET /ranchos/{id}/animales?estado=activo -> [{ id, sexo, ... }]
-// La API ya filtra los ranchos según el rol. El nombre del productor y el conteo
-// de animales no vienen en /ranchos: el conteo se calcula aquí, y el nombre se usa
-// si la API lo llega a incluir como `productor`.
+// La API ya filtra los ranchos según el rol. El conteo de animales no viene en /ranchos
+// y se calcula aquí. Tampoco viene el nombre del productor, por eso la tabla no lo muestra.
 export async function obtenerRanchos(token) {
   const encabezados = { Authorization: `Bearer ${token}` }
   const ranchos = await api.get('/ranchos', { headers: encabezados })
@@ -22,7 +21,6 @@ export async function obtenerRanchos(token) {
       id: rancho.id,
       nombre: rancho.nombre,
       propietarioId: rancho.propietario_id,
-      productor: rancho.productor ?? '—',
       animales: conteo.status === 'fulfilled' ? conteo.value.length : '—',
     }
   })

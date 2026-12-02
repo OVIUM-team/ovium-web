@@ -33,7 +33,6 @@ export default function Ranchos() {
           datos={ranchos}
           columnas={[
             { clave: 'nombre', titulo: 'Rancho' },
-            { clave: 'productor', titulo: 'Productor' },
             { clave: 'animales', titulo: 'Animales' },
             {
               clave: 'activo',
