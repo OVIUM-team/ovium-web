@@ -20,6 +20,23 @@ import {
 const filasNuevas = () => Array.from({ length: FILAS_INICIALES }, () => filaVacia())
 const SIN_ANIMALES = []
 
+// Opciones para elegir madre o padre. Los animales con identificador van primero y en
+// orden; los que no tienen se distinguen por fecha de nacimiento y el final de su id.
+function opcionesDeAnimales(animales) {
+  return animales
+    .map((a) => {
+      const conIdentificador = a.identificadores.length > 0
+      const texto = conIdentificador
+        ? etiquetaIdentificador(a)
+        : `Sin arete · ${a.fechaNacimiento ?? 'sin fecha'} · …${String(a.id).slice(-4)}`
+      return { valor: a.id, texto, conIdentificador }
+    })
+    .sort(
+      (x, y) =>
+        Number(y.conIdentificador) - Number(x.conIdentificador) || x.texto.localeCompare(y.texto),
+    )
+}
+
 // Tabla para dar de alta ovinos: una fila por animal. Al registrar, cada fila se manda
 // a la API (POST /ranchos/{id}/animales). Las que entran se quitan de la tabla y aparecen
 // en Animales; las que fallan se quedan con su motivo para corregirlas.
@@ -172,8 +189,8 @@ export default function RegistrarOvinos() {
     </select>
   )
 
-  const opcionesMadre = hembras.map((a) => ({ valor: a.id, texto: etiquetaIdentificador(a) }))
-  const opcionesPadre = machos.map((a) => ({ valor: a.id, texto: etiquetaIdentificador(a) }))
+  const opcionesMadre = opcionesDeAnimales(hembras)
+  const opcionesPadre = opcionesDeAnimales(machos)
   const opcionesRaza = RAZAS.map((r) => ({ valor: r.id, texto: r.nombre }))
   const fallaron = Object.keys(errorPorFila).length
 
