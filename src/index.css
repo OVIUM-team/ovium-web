@@ -289,3 +289,89 @@ hr {
   background: #f0f7ff;
   border-left-color: #1e88e5;
 }
+
+/* Registro de ovinos: tabla para llenar */
+.tabla--captura th[scope='row'] {
+  background: var(--color-fondo);
+  color: var(--color-suave);
+  text-align: center;
+}
+
+.tabla--captura td {
+  padding: 0.35rem 0.4rem;
+}
+
+.tabla--captura input,
+.tabla--captura select {
+  width: 100%;
+  min-width: 6.5rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+}
+
+.tabla--captura input[type='date'] {
+  min-width: 9.5rem;
+}
+
+.tabla--captura .boton {
+  white-space: nowrap;
+}
+
+.fila--error th,
+.fila--error td {
+  background: #fdecea;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.acciones__resumen {
+  color: var(--color-suave);
+}
+
+.boton {
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--color-primario);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled) {
+  background: var(--color-primario-oscuro);
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.boton--secundario {
+  color: var(--color-primario);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-primario);
+}
+
+.boton--secundario:hover:not(:disabled) {
+  color: #fff;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
