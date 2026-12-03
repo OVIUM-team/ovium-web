@@ -77,7 +77,7 @@ export default function BuscadorBorregos() {
             enlaceFicha={false}
             soloRegistro
           />
-          <p className="nota">Datos del rancho {resultado.rancho}, tomados en este momento de la base de datos.</p>
+          <p className="nota">Datos de registro tomados en este momento de la base de datos.</p>
         </>
       )}
     </section>
