@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import EstadoAnimal from '../components/EstadoAnimal.jsx'
 import Tabla from '../components/Tabla.jsx'
+import { useAlmacen } from '../almacenLocal.js'
+import { FILTROS_ESTADO, almacenSalud } from '../salud.js'
 import { useSesion } from '../sesion/contexto.js'
 import { useConsulta } from '../useConsulta.js'
 import {
@@ -10,12 +13,13 @@ import {
   obtenerAnimales,
 } from '../animales.js'
 
-const filtrosIniciales = { sexo: '', raza: '', estado: 'activo' }
+const filtrosIniciales = { sexo: '', raza: '', estado: 'vivos' }
 const SIN_ANIMALES = []
 
 export default function Animales() {
   const { sesion, ranchoActivo } = useSesion()
   const [filtros, setFiltros] = useState(filtrosIniciales)
+  const salud = useAlmacen(almacenSalud)
 
   const token = sesion?.token
   const ranchoId = ranchoActivo?.id
@@ -31,16 +35,15 @@ export default function Animales() {
     [animales],
   )
 
-  const visibles = useMemo(
-    () =>
-      animales.filter(
-        (a) =>
-          (!filtros.sexo || a.sexo === filtros.sexo) &&
-          (!filtros.raza || a.razaId === filtros.raza) &&
-          (filtros.estado === 'todos' || a.estado === filtros.estado),
-      ),
-    [animales, filtros],
-  )
+  const visibles = useMemo(() => {
+    const coincideEstado = FILTROS_ESTADO.find((f) => f.valor === filtros.estado)?.coincide
+    return animales.filter(
+      (a) =>
+        (!filtros.sexo || a.sexo === filtros.sexo) &&
+        (!filtros.raza || a.razaId === filtros.raza) &&
+        (coincideEstado ? coincideEstado(a, salud) : true),
+    )
+  }, [animales, filtros, salud])
 
   if (!sesion) {
     return (
@@ -92,9 +95,11 @@ export default function Animales() {
         <label>
           Estado
           <select value={filtros.estado} onChange={cambiarFiltro('estado')}>
-            <option value="activo">Activos</option>
-            <option value="baja">Dados de baja</option>
-            <option value="todos">Todos</option>
+            {FILTROS_ESTADO.map((filtro) => (
+              <option key={filtro.valor} value={filtro.valor}>
+                {filtro.texto}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -129,7 +134,7 @@ export default function Animales() {
             },
             { clave: 'tipo', titulo: 'Tipo' },
             { clave: 'raza', titulo: 'Raza', render: (fila) => etiquetaRaza(fila.razaId) },
-            { clave: 'estado', titulo: 'Estado' },
+            { clave: 'estado', titulo: 'Estado', render: (fila) => <EstadoAnimal animal={fila} /> },
             { clave: 'crias', titulo: 'Crías', render: (fila) => fila.crias.length },
           ]}
         />

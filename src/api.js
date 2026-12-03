@@ -1,6 +1,26 @@
 // Cliente base para llamar a la API de Ovium.
 // La URL base sale de VITE_API_URL (ver .env.example).
-const API_URL = import.meta.env.VITE_API_URL
+//
+// Si la URL apunta a localhost pero el portal se abrió desde otra dirección (por ejemplo el
+// celular, con http://192.168.x.x:5173), se usa esa misma dirección para la API: en el celular
+// "localhost" sería el propio teléfono y no la compu donde corre la API.
+function resolverUrlBase(url) {
+  if (!url) return url
+  try {
+    const base = new URL(url)
+    const local = ['localhost', '127.0.0.1'].includes(base.hostname)
+    const portalLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    if (local && !portalLocal) base.hostname = window.location.hostname
+    return base.toString().replace(/\/$/, '')
+  } catch {
+    return url
+  }
+}
+
+const API_URL = resolverUrlBase(import.meta.env.VITE_API_URL)
+
+// Dirección que realmente se usa (para mostrarla en mensajes de error).
+export const API_URL_EN_USO = API_URL
 
 export class ApiError extends Error {
   constructor(message, status, data) {

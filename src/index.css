@@ -13,6 +13,24 @@
   background: var(--color-fondo);
 }
 
+/* Tamaño de letra: casi todo el portal usa rem, así que cambiar esto agranda todo junto.
+   Celular: 100 % (16 px). Tablet: 112.5 %. Computadora: 125 % (20 px), para leer sin esfuerzo. */
+html {
+  font-size: 100%;
+}
+
+@media (min-width: 700px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 1000px) {
+  html {
+    font-size: 125%;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -43,7 +61,8 @@ h1 {
 
 .layout__menu {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
 }
 
 .layout__enlace {
@@ -58,13 +77,14 @@ h1 {
 }
 
 .layout__contenido {
-  max-width: 960px;
+  max-width: 62rem;
   margin: 0 auto;
   padding: 1.5rem;
 }
 
 /* Tabla */
 .tabla-contenedor {
+  position: relative; /* para que el texto oculto (.solo-lectores) no ensanche la página */
   overflow-x: auto;
 }
 
@@ -96,7 +116,7 @@ h1 {
 .formulario {
   display: grid;
   gap: 1rem;
-  max-width: 420px;
+  max-width: 26rem;
 }
 
 .formulario__campo {
@@ -196,7 +216,7 @@ section > button:disabled {
   border-radius: 6px;
   background: var(--color-superficie);
   color: var(--color-texto);
-  max-width: 220px;
+  max-width: 14rem;
 }
 
 .layout__salir,
@@ -436,4 +456,688 @@ hr {
   .bienvenida__texto {
     animation: none;
   }
+}
+
+/* Utilidades nuevas */
+.nota {
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+  color: var(--color-suave);
+}
+
+.formulario label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.formulario fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+}
+
+.formulario fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 400;
+}
+
+/* Los botones dentro de .formulario se pintan verdes; estos conservan su estilo */
+.formulario button.boton--secundario {
+  color: var(--color-primario);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-primario);
+}
+
+.formulario button.boton--secundario:hover:not(:disabled) {
+  color: #fff;
+  background: var(--color-primario);
+}
+
+a.boton {
+  display: inline-block;
+  text-decoration: none;
+}
+
+a.boton--secundario {
+  color: var(--color-primario);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-primario);
+}
+
+a.boton--secundario:hover {
+  color: #fff;
+  background: var(--color-primario);
+}
+
+/* Ficha: Apgar y QR */
+.tabla--apgar {
+  max-width: 28rem;
+}
+
+.tabla--apgar caption {
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.apgar--normal {
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+.apgar--baja {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.qr {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.qr img {
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+/* Recordatorios */
+.recordatorio-form {
+  max-width: 35rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.formulario button.chip,
+.chip {
+  padding: 0.4rem 0.85rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.formulario button.chip:hover:not(:disabled) {
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+.formulario button.chip--activo,
+.chip--activo {
+  color: #fff;
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+}
+
+.formulario button.chip--activo:hover:not(:disabled) {
+  color: #fff;
+  background: var(--color-primario-oscuro);
+}
+
+.recordatorio-form__otro {
+  margin-top: 0.75rem;
+  max-width: 14rem;
+}
+
+.recordatorios {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recordatorio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.recordatorio > div {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+}
+
+.recordatorio span {
+  font-size: 0.85rem;
+  color: var(--color-suave);
+}
+
+.recordatorio__falta {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem !important;
+  font-weight: 700;
+  color: var(--color-primario) !important;
+}
+
+.recordatorio--sonando {
+  border-color: var(--color-error);
+  background: #fdecea;
+}
+
+.recordatorio--hecho strong {
+  text-decoration: line-through;
+  color: var(--color-suave);
+}
+
+.aviso-recordatorio {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 55%);
+}
+
+.aviso-recordatorio__caja {
+  width: min(28rem, 100%);
+  padding: 1.25rem 1.5rem;
+  background: var(--color-superficie);
+  border-radius: 12px;
+  animation: aviso-tiembla 0.6s ease-in-out 2;
+}
+
+.aviso-recordatorio__caja h2 {
+  margin-top: 0;
+}
+
+.aviso-recordatorio__caja ul {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso-recordatorio__texto {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+@keyframes aviso-tiembla {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-1.5deg); }
+  75% { transform: rotate(1.5deg); }
+}
+
+/* Ubicación */
+.ubicacion {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.ubicacion__mapa {
+  width: 100%;
+  height: 22rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: var(--color-fondo);
+}
+
+.ubicacion__datos {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emparejar {
+  max-width: 26rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.emparejar h2,
+.emparejar h3 {
+  margin: 0;
+}
+
+/* Almacenaje */
+.corral {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.corral__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.corral__encabezado label,
+.deposito label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.corral input,
+.corral select,
+.sensor input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-superficie);
+}
+
+.corral__encabezado input[type='number'] {
+  width: 5.5rem;
+}
+
+.depositos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+
+.deposito {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.deposito h4 {
+  margin: 0;
+}
+
+.deposito__tanque {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 11rem;
+  overflow: hidden;
+  background: var(--color-fondo);
+  border: 2px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.deposito__relleno {
+  width: 100%;
+  transition: height 0.6s ease;
+}
+
+.deposito__relleno.nivel--bajo {
+  background: var(--color-error) !important;
+}
+
+.deposito__porcentaje {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  text-shadow: 0 0 4px #fff, 0 0 4px #fff;
+}
+
+.deposito__cantidad,
+.deposito__dias {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.deposito__dias {
+  color: var(--color-suave);
+}
+
+.deposito__dias--poco {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.deposito__pasos {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.deposito__pasos .boton {
+  flex: 1;
+  padding: 0.35rem 0.5rem;
+}
+
+.dietas {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.dietas summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sensores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0;
+}
+
+.sensor {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.sensor p {
+  margin: 0;
+}
+
+.sensor__corral {
+  color: var(--color-suave);
+  font-weight: 400;
+}
+
+.sensor__nombre {
+  font-weight: 600;
+}
+
+.sensor__lectura {
+  font-size: 1.1rem;
+}
+
+.sensor__lectura strong {
+  font-size: 2.2rem;
+  color: #2a7fb0;
+}
+
+.sensor__barra {
+  height: 0.75rem;
+  overflow: hidden;
+  background: var(--color-fondo);
+  border-radius: 999px;
+}
+
+.sensor__relleno {
+  height: 100%;
+  background: #2a7fb0;
+  transition: width 0.6s ease;
+}
+
+.sensor__relleno.nivel--bajo {
+  background: var(--color-error);
+}
+
+@media (max-width: 640px) {
+  .ubicacion {
+    grid-template-columns: 1fr;
+  }
+
+  .ubicacion__mapa {
+    height: 16rem;
+  }
+}
+
+/* Dentro de la ficha (que ya lleva el color del sexo) las tablas no repiten el borde ni el fondo */
+.ficha .tabla td {
+  background: var(--color-superficie);
+  border-left: 0;
+}
+
+/* Botón para ver u ocultar la contraseña */
+.formulario__password {
+  position: relative;
+  display: block;
+}
+
+.formulario__password input {
+  width: 100%;
+  padding-right: 5.5rem;
+}
+
+.formulario .formulario__ver {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primario);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.formulario .formulario__ver:hover:not(:disabled) {
+  color: var(--color-primario-oscuro);
+  background: var(--color-fondo);
+}
+
+/* Estado real del animal: saludable, enfermo, en tratamiento… (el color va con el texto) */
+.estado-animal {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.estado-animal__repro {
+  font-size: 0.85em;
+  color: #555;
+}
+
+.etiqueta--salud-saludable { background: #e8f5e9; color: #1b5e20; border: 1px solid #43a047; }
+.etiqueta--salud-observacion { background: #fff8e1; color: #6d4c00; border: 1px solid #f9a825; }
+.etiqueta--salud-enfermo { background: #ffebee; color: #b71c1c; border: 1px solid #e53935; }
+.etiqueta--salud-tratamiento { background: #fff3e0; color: #8a3b00; border: 1px solid #fb8c00; }
+.etiqueta--salud-recuperacion { background: #e0f7fa; color: #006064; border: 1px solid #00acc1; }
+.etiqueta--salud-cuarentena { background: #f3e5f5; color: #4a148c; border: 1px solid #8e24aa; }
+.etiqueta--salud-baja { background: #eeeeee; color: #424242; border: 1px solid #9e9e9e; }
+
+.formulario--salud { max-width: 28rem; }
+
+.historial-salud {
+  margin: 12px 0;
+  padding-left: 1.2em;
+}
+
+/* Calendario de salud */
+.resumen-salud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+
+.resumen-salud__dato {
+  padding: 8px 14px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.resumen-salud__dato strong { font-size: 1.4em; }
+.resumen-salud__dato--mal { border-color: #e53935; background: #ffebee; }
+.resumen-salud__dato--aviso { border-color: #f9a825; background: #fff8e1; }
+
+.filtros .filtros__casilla,
+.filtros__casilla {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.animales-elegir {
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.intervalos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 0 24px;
+}
+
+.intervalos label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 16rem;
+}
+
+.intervalos input { width: 6rem; }
+
+.boton-tabla {
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primario);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-primario);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.boton-tabla:hover {
+  color: #fff;
+  background: var(--color-primario);
+}
+
+/* Resumen */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+
+.dato {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.dato:hover { border-color: var(--color-primario); }
+.dato strong { font-size: 2em; line-height: 1.1; }
+.dato--bien { border-color: #43a047; background: #e8f5e9; }
+.dato--mal { border-color: #e53935; background: #ffebee; }
+
+.barra-salud {
+  display: flex;
+  height: 1.4rem;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #bbb;
+  background: #eee;
+}
+
+.barra-salud__tramo--saludable { background: #43a047; }
+.barra-salud__tramo--observacion { background: #f9a825; }
+.barra-salud__tramo--enfermo { background: #e53935; }
+.barra-salud__tramo--tratamiento { background: #fb8c00; }
+.barra-salud__tramo--recuperacion { background: #00acc1; }
+.barra-salud__tramo--cuarentena { background: #8e24aa; }
+
+.leyenda-salud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+
+.atencion {
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Urgencia en el calendario de salud: el color siempre va con el texto de la etiqueta */
+.resumen-salud__dato--urgente { border-color: #fb8c00; background: #fff3e0; }
+.resumen-salud__dato--bien { border-color: #43a047; background: #e8f5e9; }
+
+.fila-urgencia td:first-child { border-left: 6px solid transparent; }
+.fila-urgencia--vencido td:first-child { border-left-color: #e53935; }
+.fila-urgencia--urgente td:first-child { border-left-color: #fb8c00; }
+.fila-urgencia--proximo td:first-child { border-left-color: #f9a825; }
+.fila-urgencia--al-dia td:first-child { border-left-color: #43a047; }
+.fila-urgencia--sin-registro td:first-child { border-left-color: #9e9e9e; }
+
+/* Leer chip y respaldo QR */
+.chip-tarjeta {
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: #fff;
+  border: 2px solid var(--color-primario);
+  border-radius: 10px;
+}
+
+.chip-tarjeta h2 { margin-top: 0; }
+
+.respaldo-qr { margin: 8px 0 16px; }
+.respaldo-qr summary { cursor: pointer; font-weight: 600; }
+
+/* Buscador de borregos (login) */
+.buscador { margin-top: 8px; }
+.buscador h2 { margin-top: 0; }
+
+/* Aviso de error al guardar o cargar datos del rancho (Layout). */
+.layout__aviso {
+  margin: 0.75rem 1rem 0;
 }

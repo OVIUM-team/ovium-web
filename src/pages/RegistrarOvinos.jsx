@@ -4,26 +4,26 @@ import { useSesion } from '../sesion/contexto.js'
 import {
   FILAS_INICIALES,
   MAX_FILAS,
-  MENSAJE_ENVIADO,
   SEXOS,
   fechaHoy,
   filaEstaVacia,
   filaVacia,
   mensajeDeError,
+  mensajeEnviado,
   prepararSolicitud,
   solicitarRegistroOvinos,
 } from '../ovinos.js'
 
 const filasNuevas = () => Array.from({ length: FILAS_INICIALES }, () => filaVacia())
 
-// Tabla para llenar: cada fila es un ovino. Al enviar no se dan de alta: quedan
-// en espera de validación interna (ver contrato propuesto en src/ovinos.js).
+// Tabla para llenar: cada fila es un ovino. Al enviar se guardan en la base de datos como
+// pendientes: todavía no son animales del inventario hasta que se aprueben (ver src/ovinos.js).
 export default function RegistrarOvinos() {
   const { sesion, ranchoActivo } = useSesion()
   const [filas, setFilas] = useState(filasNuevas)
   const [errores, setErrores] = useState([])
   const [enviando, setEnviando] = useState(false)
-  const [resultado, setResultado] = useState(null) // { tipo: 'ok', total } | { tipo: 'error', mensaje }
+  const [resultado, setResultado] = useState(null) // { tipo: 'ok', mensaje } | { tipo: 'error', mensaje }
 
   if (!sesion) {
     return (
@@ -77,7 +77,7 @@ export default function RegistrarOvinos() {
     setEnviando(true)
     try {
       await solicitarRegistroOvinos(sesion.token, ranchoActivo.id, ovinos)
-      setResultado({ tipo: 'ok', total: ovinos.length })
+      setResultado({ tipo: 'ok', mensaje: mensajeEnviado(ovinos) })
       setFilas(filasNuevas())
     } catch (error) {
       setResultado({ tipo: 'error', mensaje: mensajeDeError(error) })
@@ -103,16 +103,12 @@ export default function RegistrarOvinos() {
       <h1>Registrar ovinos</h1>
       <p>
         Rancho: <strong>{ranchoActivo.nombre}</strong>. Llena una fila por ovino y envía la tabla.
-        Los ovinos no se agregan de inmediato: primero pasan por una validación interna.
+        Los ovinos no se agregan de inmediato: se guardan y quedan en espera de aprobación.
       </p>
 
       {resultado?.tipo === 'ok' && (
         <div role="status">
-          <p className="estado estado--ok">{MENSAJE_ENVIADO}</p>
-          <p>
-            Enviaste {resultado.total} {resultado.total === 1 ? 'ovino' : 'ovinos'}. Aparecerán en
-            tu inventario cuando se validen.
-          </p>
+          <p className="estado estado--ok">{resultado.mensaje}</p>
         </div>
       )}
       {resultado?.tipo === 'error' && (
@@ -215,7 +211,7 @@ export default function RegistrarOvinos() {
             Agregar fila
           </button>
           <button type="submit" className="boton" disabled={enviando || llenas === 0}>
-            {enviando ? 'Enviando…' : 'Enviar para validación'}
+            {enviando ? 'Enviando…' : 'Enviar para aprobación'}
           </button>
           <span className="acciones__resumen">
             {llenas} {llenas === 1 ? 'ovino listo' : 'ovinos listos'} para enviar
