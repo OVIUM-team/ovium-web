@@ -1,4 +1,5 @@
 import api from './api.js'
+import { nombreRaza } from './razas.js'
 
 // Contrato real de la API (ovium-backend, /ranchos/{id}/animales):
 //   GET .../animales                   -> [{ id, sexo, raza_id, estado, fecha_nacimiento }]
@@ -33,9 +34,11 @@ export function etiquetaIdentificador(animal) {
   return principal ? `${principal.tipo} ${principal.valor}` : 'Sin identificador'
 }
 
-// Pendiente: la API no tiene catálogo de razas, así que solo se muestra un fragmento del id.
+// La API todavía no tiene GET /razas: el nombre sale del catálogo fijo de src/razas.js.
+// Si llega un id que no está en el catálogo, se muestra un fragmento del id.
 export function etiquetaRaza(razaId) {
-  return razaId ? `Raza …${razaId.slice(-4)}` : 'Sin raza'
+  if (!razaId) return 'Sin raza'
+  return nombreRaza(razaId) ?? `Raza …${razaId.slice(-4)}`
 }
 
 // Devuelve todos los animales del rancho (activos y dados de baja), ya con padres y crías calculados.
