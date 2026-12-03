@@ -60,9 +60,10 @@ Portal web de Ovium. Hecho con React + Vite y React Router.
 ```
 src/
 ├── main.jsx            # Punto de entrada (BrowserRouter)
-├── App.jsx             # Rutas: /login y /ranchos
+├── App.jsx             # Rutas: /login, /ranchos, /animales y /ovinos/nuevo
 ├── api.js              # Cliente de la API (usa VITE_API_URL)
 ├── ranchos.js          # Lista de ranchos y filtro por productor
+├── ovinos.js           # Registro de ovinos: validación y envío a validación interna
 ├── sesion/
 │   ├── SesionProvider.jsx  # Sesión, ranchos y rancho activo
 │   └── contexto.js         # useSesion()
@@ -95,6 +96,24 @@ const ranchos = await api.get('/ranchos', {
 ```
 
 Si la API responde con error, `api` lanza un `ApiError` con `status` y `data`.
+
+### Registrar ovinos (`/ovinos/nuevo`)
+
+Tabla para llenar: una fila por ovino (arete, SINIIGA, folio, sexo, fecha de nacimiento,
+raza, madre y padre). Al enviar, los ovinos **no se dan de alta**: quedan en espera de
+validación interna y la pantalla avisa "Ovinos registrados, en espera de validación interna."
+
+Cada fila necesita al menos un arete, SINIIGA o folio, y el sexo. Las filas vacías se ignoran.
+
+> **Pendiente de backend.** Hoy `POST /ranchos/{id}/animales` da de alta al instante y no
+> existe un flujo de pendientes. La pantalla usa este contrato **propuesto** (detalle en
+> `src/ovinos.js`), por acordar con el equipo de backend:
+>
+> `POST /ranchos/{id}/solicitudes-ovinos` con `{ "ovinos": [{ sexo, fecha_nacimiento, raza,
+> madre_arete, padre_arete, identificadores: [{ tipo, valor }] }] }` → `201 { id, estado: "pendiente", total }`
+>
+> Mientras el endpoint no exista la API responde 404 y la pantalla lo avisa en vez de
+> fingir que se registró.
 
 ### Probar la conexión con la API
 

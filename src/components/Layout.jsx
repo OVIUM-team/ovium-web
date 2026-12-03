@@ -9,6 +9,7 @@ const enlaces = [
   { to: '/login', texto: 'Login' },
   { to: '/ranchos', texto: 'Ranchos' },
   { to: '/animales', texto: 'Animales' },
+  { to: '/ovinos/nuevo', texto: 'Registrar ovinos' },
 ]
 
 export default function Layout({ titulo = 'Ovium', children }) {
