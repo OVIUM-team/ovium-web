@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import BuscadorBorregos from '../components/BuscadorBorregos.jsx'
 import Formulario from '../components/Formulario.jsx'
-import api from '../api.js'
+import api, { API_URL_EN_USO } from '../api.js'
 import { useSesion } from '../sesion/contexto.js'
 
 export default function Login() {
   const navigate = useNavigate()
   const sesionVencida = useLocation().state?.sesionVencida === true
-  const { iniciarSesion } = useSesion()
+  const { sesion: sesionActual, iniciarSesion } = useSesion()
+  const [entro, setEntro] = useState(false) // este login acaba de iniciar sesión
   const [estado, setEstado] = useState(null) // null | 'probando' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('')
 
@@ -22,8 +24,11 @@ export default function Login() {
       const sesion = await api.get('/auth/session', {
         headers: { Authorization: `Bearer ${token}` },
       })
+      // `entro` evita que la redirección de abajo gane a la navegación con la bienvenida.
+      setEntro(true)
       iniciarSesion({ token, usuario: { id: sesion.sub, rol: sesion.role } })
-      navigate('/ranchos')
+      // `bienvenida` hace que Layout muestre el saludo una sola vez tras el login.
+      navigate('/resumen', { replace: true, state: { bienvenida: true } })
     } catch (error) {
       if (error.name === 'ApiError' && error.status === 401) {
         throw new Error('Correo o contraseña incorrectos.')
@@ -46,10 +51,13 @@ export default function Login() {
       setMensaje(
         error.name === 'ApiError'
           ? error.message
-          : `No se pudo conectar con la API (${import.meta.env.VITE_API_URL}). Revisa que esté corriendo y el CORS.`,
+          : `No se pudo conectar con la API (${API_URL_EN_USO}). Revisa que esté corriendo y el CORS.`,
       )
     }
   }
+
+  // El login es una sola vez: con sesión iniciada no se vuelve a mostrar.
+  if (sesionActual && !entro) return <Navigate to="/resumen" replace />
 
   return (
     <section>
@@ -81,6 +89,9 @@ export default function Login() {
           {mensaje}
         </p>
       )}
+
+      <hr />
+      <BuscadorBorregos />
     </section>
   )
 }

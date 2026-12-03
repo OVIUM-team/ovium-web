@@ -58,6 +58,8 @@ export async function obtenerAnimales(token, rancho_id) {
       sexo: normalizarSexo(animal.sexo),
       razaId: animal.raza_id,
       estado: animal.estado,
+      etapaVida: detalle?.etapa_vida ?? null,
+      estadoReproductivo: detalle?.estado_reproductivo ?? null,
       fechaNacimiento: animal.fecha_nacimiento,
       madreId: detalle?.madre_id ?? null,
       padreId: detalle?.padre_id ?? null,
@@ -92,4 +94,83 @@ export async function obtenerBaja(token, rancho_id, animal_id) {
     if (error.status === 404) return null
     throw error
   }
+}
+
+export const TIPOS_PESAJE = {
+  nacimiento: 'Nacimiento',
+  destete: 'Destete',
+  '120_d': '120 días',
+  '150_d': '150 días',
+  evaluacion: 'Evaluación',
+}
+
+// Pesajes del animal, del más antiguo al más reciente: [{ fecha, tipo, peso (kg), gdp_kg_dia }].
+// Si la API no los entrega devuelve null (así la ficha se muestra igual).
+export async function obtenerPesajes(token, rancho_id, animal_id) {
+  try {
+    const respuesta = await api.get(`/ranchos/${rancho_id}/animales/${animal_id}/pesajes`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    return mapearPesajes(respuesta.pesajes)
+  } catch {
+    return null
+  }
+}
+
+export function mapearPesajes(lista) {
+  return lista.map((p) => ({
+    fecha: p.fecha,
+    tipo: p.tipo,
+    peso: Number(p.peso),
+    gdp: p.gdp_kg_dia == null ? null : Number(p.gdp_kg_dia),
+  }))
+}
+
+// Consulta pública de UN animal por su código (arete, SINIIGA, folio o número de chip), sin sesión:
+// GET /publico/animales/{codigo}. Solo trae datos de registro. Devuelve lo que necesita
+// TarjetaAnimal: { animal, animales (los papás, para mostrarlos), pesajes, rancho }.
+// Lanza ApiError: 404 no existe, 409 el código coincide con varios, 429 demasiadas consultas.
+export async function buscarAnimalPublico(codigo) {
+  // El servidor ignora guiones y espacios; se mandan solo letras y números para que la ruta sea segura.
+  const d = await api.get(`/publico/animales/${encodeURIComponent(codigo.toUpperCase().replace(/[^A-Z0-9]/g, ''))}`)
+  const sexo = normalizarSexo(d.sexo)
+  const papa = (id, datos) => (datos ? { id, identificadores: datos.identificadores } : null)
+  const madre = papa('madre', d.madre)
+  const padre = papa('padre', d.padre)
+  return {
+    animal: {
+      id: d.id,
+      sexo,
+      razaId: null,
+      razaNombre: d.raza,
+      estado: d.estado,
+      estadoReproductivo: d.estado_reproductivo,
+      fechaNacimiento: d.fecha_nacimiento,
+      madreId: madre?.id ?? null,
+      padreId: padre?.id ?? null,
+      identificadores: d.identificadores,
+      crias: [],
+      criasTotal: d.crias,
+      baja: d.baja,
+      tipo: etiquetaSexo(sexo),
+    },
+    animales: [madre, padre].filter(Boolean),
+    pesajes: mapearPesajes(d.pesajes),
+    rancho: d.rancho,
+  }
+}
+
+// Pesajes de todos los animales que siguen en el rancho: { [animalId]: pesaje[] | null }.
+export async function obtenerPesajesDelRancho(token, rancho_id, animales) {
+  const vivos = animales.filter((a) => a.estado !== 'baja')
+  const listas = await Promise.all(vivos.map((a) => obtenerPesajes(token, rancho_id, a.id)))
+  return Object.fromEntries(vivos.map((a, i) => [a.id, listas[i]]))
+}
+
+// Peso al nacer (el pesaje de tipo "nacimiento") y peso actual (el más reciente), en kg.
+export function resumenPesos(pesajes) {
+  if (!pesajes?.length) return { alNacer: null, actual: null }
+  const alNacer = pesajes.find((p) => p.tipo === 'nacimiento') ?? null
+  const actual = [...pesajes].sort((a, b) => a.fecha.localeCompare(b.fecha)).at(-1)
+  return { alNacer, actual }
 }

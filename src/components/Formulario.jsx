@@ -26,6 +26,11 @@ export default function Formulario({
   )
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
+  const [visibles, setVisibles] = useState({}) // { [nombre]: true } = contraseña a la vista
+
+  function alternarVisible(nombre) {
+    setVisibles((actuales) => ({ ...actuales, [nombre]: !actuales[nombre] }))
+  }
 
   function cambiar(evento) {
     const { name, value } = evento.target
@@ -63,6 +68,27 @@ export default function Formulario({
                 )
               })}
             </select>
+          ) : tipo === 'password' ? (
+            // Campo de contraseña con botón para ver u ocultar lo que se escribe.
+            <span className="formulario__password">
+              <input
+                name={nombre}
+                type={visibles[nombre] ? 'text' : 'password'}
+                value={valores[nombre]}
+                onChange={cambiar}
+                required={requerido}
+                placeholder={placeholder}
+              />
+              <button
+                type="button"
+                className="formulario__ver"
+                onClick={() => alternarVisible(nombre)}
+                aria-pressed={Boolean(visibles[nombre])}
+                aria-label={visibles[nombre] ? `Ocultar ${etiqueta}` : `Mostrar ${etiqueta}`}
+              >
+                {visibles[nombre] ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </span>
           ) : (
             <input
               name={nombre}

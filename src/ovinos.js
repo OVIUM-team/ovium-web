@@ -1,28 +1,19 @@
-import api from './api.js'
-
 // Registro de ovinos desde el portal.
 //
-// Usa el endpoint que ya existe en la API: POST /ranchos/{id}/animales, que da de alta
-// el animal al instante (estado "activo"). La API recibe un animal por llamada, así que
-// se manda una petición por fila y cada fila muestra su propio resultado.
+// Los ovinos NO se dan de alta al enviar: se guardan en la tabla `solicitud_ovino` de la base de
+// datos como "pendiente" y esperan aprobación. Se manda una petición por fila, así cada fila
+// muestra su propio resultado.
 //
-//   POST /ranchos/{rancho_id}/animales
-//   {
-//     "id": uuid,                       // lo genera el cliente: si se reintenta, no se duplica
-//     "sexo": "hembra" | "macho",
-//     "fecha_nacimiento": "AAAA-MM-DD" | null,
-//     "raza_id": uuid | null,           // ver src/razas.js
-//     "madre_id": uuid | null,          // hembra registrada en el mismo rancho
-//     "padre_id": uuid | null,          // macho registrado en el mismo rancho
-//     "identificadores": [{ "tipo": "arete" | "SINIIGA" | "folio", "valor": texto }]
-//   }
-//   -> 201 con el animal creado
-//   -> 409 si un identificador ya está en uso o la referencia no es válida
-//   -> 422 si los datos no son válidos (por ejemplo, madre o padre de otro rancho)
+//   POST /ranchos/{rancho_id}/solicitudes-ovinos
+//   { "ovinos": [{ sexo, fecha_nacimiento, raza (nombre), madre_arete, padre_arete,
+//                  identificadores: [{ tipo: "arete" | "SINIIGA" | "folio", valor }] }] }
+//   -> 201 { id, estado: "pendiente", total, ovinos: [...] }
+//   -> 409 si un arete o SINIIGA ya está registrado o ya espera aprobación
+//   -> 422 si los datos no son válidos
 //   -> 403 si el rol no puede capturar (técnico y asociación solo consultan)
-//
-// Si más adelante se decide que los registros pasen por una validación interna antes del
-// alta, se cambia solo `registrarOvino` por el endpoint nuevo.
+
+import api from './api.js'
+import { nombreRaza } from './razas.js'
 
 export const SEXOS = [
   { valor: 'hembra', texto: 'Hembra' },
@@ -68,7 +59,14 @@ export function fechaHoy() {
 // Revisa las filas llenas y arma lo que se manda a la API.
 // Las filas totalmente vacías se ignoran. `errores` lleva el número de fila (1 = primera).
 // `existentes` son los identificadores ya registrados en el rancho ("tipo|valor").
-export function prepararRegistro(filas, hoy = fechaHoy(), existentes = new Set()) {
+// `aretePorAnimal` traduce el id de la madre/padre elegido a su arete (id -> texto): la tabla de
+// pendientes guarda el arete de los papás, no su id.
+export function prepararRegistro(
+  filas,
+  hoy = fechaHoy(),
+  existentes = new Set(),
+  aretePorAnimal = new Map(),
+) {
   const errores = []
   const ovinos = []
   const vistos = new Map() // "tipo|valor" -> fila donde apareció
@@ -112,12 +110,11 @@ export function prepararRegistro(filas, hoy = fechaHoy(), existentes = new Set()
     ovinos.push({
       clave: fila.clave,
       datos: {
-        id: fila.clave,
         sexo: fila.sexo,
         fecha_nacimiento: fila.fechaNacimiento || null,
-        raza_id: fila.razaId || null,
-        madre_id: fila.madreId || null,
-        padre_id: fila.padreId || null,
+        raza: nombreRaza(fila.razaId),
+        madre_arete: aretePorAnimal.get(fila.madreId) ?? null,
+        padre_arete: aretePorAnimal.get(fila.padreId) ?? null,
         identificadores,
       },
     })
@@ -129,18 +126,32 @@ export function prepararRegistro(filas, hoy = fechaHoy(), existentes = new Set()
   return { errores, ovinos }
 }
 
-// Da de alta un ovino. Un 401 lo maneja api.js (cierra la sesión).
-export function registrarOvino(token, ranchoId, datos) {
-  return api.post(`/ranchos/${ranchoId}/animales`, datos, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+// "Su Dorper ha sido registrado, y está en espera de aprobación." Si son varios, nombra las razas.
+export function mensajeEnviado(ovinos) {
+  const razas = [...new Set(ovinos.map((ovino) => ovino.raza).filter(Boolean))]
+  if (ovinos.length === 1) {
+    return `Su ${razas[0] ?? 'ovino'} ha sido registrado, y está en espera de aprobación.`
+  }
+  const detalle = razas.length ? ` (${razas.join(', ')})` : ''
+  return `Sus ${ovinos.length} ovinos${detalle} han sido registrados, y están en espera de aprobación.`
+}
+
+// Guarda un ovino como pendiente de aprobación. Un 401 lo maneja api.js (cierra la sesión).
+export function solicitarRegistroOvino(token, ranchoId, datos) {
+  return api.post(
+    `/ranchos/${ranchoId}/solicitudes-ovinos`,
+    { ovinos: [datos] },
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
 }
 
 // Texto para el usuario según lo que respondió la API.
 export function mensajeDeError(error) {
   const detalle = typeof error?.data?.detail === 'string' ? error.data.detail : null
   if (error?.status === 409) {
-    return 'ya existe un animal con ese arete, SINIIGA o folio. Si reintentaste esta fila, puede que ya se haya registrado: revísalo en Animales.'
+    return detalle
+      ? `${detalle}. Si reintentaste esta fila, puede que ya haya quedado en espera de aprobación.`
+      : 'ese arete o SINIIGA ya está registrado.'
   }
   if (error?.status === 403) {
     return 'tu usuario no tiene permiso para registrar ovinos en este rancho.'

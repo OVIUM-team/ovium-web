@@ -13,40 +13,42 @@ import {
   filaEstaVacia,
   filaVacia,
   mensajeDeError,
+  mensajeEnviado,
   prepararRegistro,
-  registrarOvino,
+  solicitarRegistroOvino,
 } from '../ovinos.js'
 
 const filasNuevas = () => Array.from({ length: FILAS_INICIALES }, () => filaVacia())
 const SIN_ANIMALES = []
 
-// Opciones para elegir madre o padre. Los animales con identificador van primero y en
-// orden; los que no tienen se distinguen por fecha de nacimiento y el final de su id.
+// Opciones para elegir madre o padre. Solo entran los animales con identificador: la solicitud
+// guarda el arete de los papás, y sin identificador no habría cómo nombrarlos.
 function opcionesDeAnimales(animales) {
   return animales
-    .map((a) => {
-      const conIdentificador = a.identificadores.length > 0
-      const texto = conIdentificador
-        ? etiquetaIdentificador(a)
-        : `Sin arete · ${a.fechaNacimiento ?? 'sin fecha'} · …${String(a.id).slice(-4)}`
-      return { valor: a.id, texto, conIdentificador }
-    })
-    .sort(
-      (x, y) =>
-        Number(y.conIdentificador) - Number(x.conIdentificador) || x.texto.localeCompare(y.texto),
-    )
+    .filter((a) => a.identificadores.length > 0)
+    .map((a) => ({ valor: a.id, texto: etiquetaIdentificador(a) }))
+    .sort((x, y) => x.texto.localeCompare(y.texto))
 }
 
-// Tabla para dar de alta ovinos: una fila por animal. Al registrar, cada fila se manda
-// a la API (POST /ranchos/{id}/animales). Las que entran se quitan de la tabla y aparecen
-// en Animales; las que fallan se quedan con su motivo para corregirlas.
+// Valor del identificador principal (el que se manda como arete de la madre o del padre).
+function areteDe(animal) {
+  const orden = ['arete', 'SINIIGA', 'folio', 'folio UNO']
+  const principal = [...animal.identificadores].sort(
+    (a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo),
+  )[0]
+  return principal?.valor ?? null
+}
+
+// Tabla para registrar ovinos: una fila por animal. Al registrar, cada fila se guarda en la base de
+// datos como pendiente de aprobación (POST /ranchos/{id}/solicitudes-ovinos): todavía no aparece en
+// Animales. Las que entran se quitan de la tabla; las que fallan se quedan con su motivo.
 export default function RegistrarOvinos() {
   const { sesion, ranchoActivo } = useSesion()
   const [filas, setFilas] = useState(filasNuevas)
   const [errores, setErrores] = useState([])
   const [errorPorFila, setErrorPorFila] = useState({}) // clave -> mensaje de la API
   const [enviando, setEnviando] = useState(false)
-  const [registrados, setRegistrados] = useState(null) // número de la última vez
+  const [mensajeOk, setMensajeOk] = useState(null) // texto de la última vez que se guardó algo
 
   const token = sesion?.token
   const ranchoId = ranchoActivo?.id
@@ -54,7 +56,6 @@ export default function RegistrarOvinos() {
     datos,
     cargando: cargandoAnimales,
     error: errorAnimales,
-    recargar: recargarAnimales,
   } = useConsulta(token && ranchoId ? `${token}|${ranchoId}` : null, () =>
     obtenerAnimales(token, ranchoId),
   )
@@ -63,6 +64,10 @@ export default function RegistrarOvinos() {
   const activos = useMemo(() => animales.filter((a) => a.estado === 'activo'), [animales])
   const hembras = useMemo(() => activos.filter((a) => a.sexo === 'H'), [activos])
   const machos = useMemo(() => activos.filter((a) => a.sexo === 'M'), [activos])
+  const aretePorAnimal = useMemo(
+    () => new Map(animales.filter((a) => a.identificadores.length > 0).map((a) => [a.id, areteDe(a)])),
+    [animales],
+  )
   const identificadoresExistentes = useMemo(
     () =>
       new Set(
@@ -112,7 +117,7 @@ export default function RegistrarOvinos() {
 
   const cambiar = (clave, campo) => (evento) => {
     const valor = evento.target.value
-    setRegistrados(null)
+    setMensajeOk(null)
     setErrorPorFila(({ [clave]: _quitado, ...resto }) => resto)
     setFilas((actuales) =>
       actuales.map((fila) => (fila.clave === clave ? { ...fila, [campo]: valor } : fila)),
@@ -131,20 +136,27 @@ export default function RegistrarOvinos() {
 
   async function registrar(evento) {
     evento.preventDefault()
-    setRegistrados(null)
+    setMensajeOk(null)
     setErrorPorFila({})
-    const { errores: encontrados, ovinos } = prepararRegistro(filas, hoy, identificadoresExistentes)
+    const { errores: encontrados, ovinos } = prepararRegistro(
+      filas,
+      hoy,
+      identificadoresExistentes,
+      aretePorAnimal,
+    )
     setErrores(encontrados)
     if (encontrados.length) return
 
     setEnviando(true)
     const exitosas = new Set()
+    const guardados = []
     const fallidas = {}
     // Una por una: así el resultado de cada fila es claro y no se satura la API.
     for (const { clave, datos: ovino } of ovinos) {
       try {
-        await registrarOvino(token, ranchoId, ovino)
+        await solicitarRegistroOvino(token, ranchoId, ovino)
         exitosas.add(clave)
+        guardados.push(ovino)
       } catch (error) {
         if (error?.status === 401) break // la sesión venció: api.js ya manda al login
         fallidas[clave] = mensajeDeError(error)
@@ -152,13 +164,12 @@ export default function RegistrarOvinos() {
     }
     setEnviando(false)
     setErrorPorFila(fallidas)
-    setRegistrados(exitosas.size)
+    setMensajeOk(guardados.length ? mensajeEnviado(guardados) : null)
     if (exitosas.size) {
       setFilas((actuales) => {
         const restantes = actuales.filter((fila) => !exitosas.has(fila.clave))
         return restantes.length ? restantes : filasNuevas()
       })
-      recargarAnimales()
     }
   }
 
@@ -199,7 +210,7 @@ export default function RegistrarOvinos() {
       <h1>Registrar ovinos</h1>
       <p>
         Rancho: <strong>{ranchoActivo.nombre}</strong>. Llena una fila por ovino y presiona
-        Registrar. Los ovinos aparecen de inmediato en <Link to="/animales">Animales</Link>.
+        Registrar. Los ovinos no se agregan de inmediato: se guardan y quedan en espera de aprobación.
       </p>
 
       {cargandoAnimales && <p>Cargando los animales del rancho para elegir madre y padre…</p>}
@@ -209,9 +220,9 @@ export default function RegistrarOvinos() {
         </p>
       )}
 
-      {registrados !== null && registrados > 0 && (
+      {mensajeOk && (
         <p className="estado estado--ok" role="status">
-          {registrados === 1 ? 'Se registró 1 ovino.' : `Se registraron ${registrados} ovinos.`}
+          {mensajeOk}
         </p>
       )}
       {fallaron > 0 && (
