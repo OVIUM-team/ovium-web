@@ -128,7 +128,7 @@ export function mapearPesajes(lista) {
 
 // Consulta pública de UN animal por su código (arete, SINIIGA, folio o número de chip), sin sesión:
 // GET /publico/animales/{codigo}. Solo trae datos de registro. Devuelve lo que necesita
-// TarjetaAnimal: { animal, animales (los papás, para mostrarlos), pesajes, rancho }.
+// TarjetaAnimal: { animal, animales (los papás, para mostrarlos), pesajes }.
 // Lanza ApiError: 404 no existe, 409 el código coincide con varios, 429 demasiadas consultas.
 export async function buscarAnimalPublico(codigo) {
   // El servidor ignora guiones y espacios; se mandan solo letras y números para que la ruta sea segura.
@@ -155,8 +155,8 @@ export async function buscarAnimalPublico(codigo) {
       tipo: etiquetaSexo(sexo),
     },
     animales: [madre, padre].filter(Boolean),
-    pesajes: mapearPesajes(d.pesajes),
-    rancho: d.rancho,
+    // La consulta pública ya no trae pesajes ni el rancho (son datos del dueño).
+    pesajes: d.pesajes ? mapearPesajes(d.pesajes) : [],
   }
 }
 

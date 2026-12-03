@@ -38,16 +38,20 @@ export default function TarjetaAnimal({ animal, animales, pesajes, hoy, enlaceFi
           Edad: <strong>{edadTexto(animal.fechaNacimiento, hoy)}</strong>
         </li>
         <li>Nació el: {animal.fechaNacimiento ? formatearDia(animal.fechaNacimiento) : 'no registrado'}</li>
-        <li>
-          Peso al nacer:{' '}
-          <strong>{alNacer ? kg(alNacer.peso) : pesajes === null ? 'no se pudo leer' : 'no registrado'}</strong>
-        </li>
-        <li>
-          Peso actual:{' '}
-          <strong>{actual ? `${kg(actual.peso)}` : pesajes === null ? 'no se pudo leer' : 'sin pesajes'}</strong>
-          {actual && <> (pesado el {formatearDia(actual.fecha)})</>}
-          {actual?.gdp != null && <> · ganancia {Math.round(actual.gdp * 1000)} g por día</>}
-        </li>
+        {!soloRegistro && (
+          <>
+            <li>
+              Peso al nacer:{' '}
+              <strong>{alNacer ? kg(alNacer.peso) : pesajes === null ? 'no se pudo leer' : 'no registrado'}</strong>
+            </li>
+            <li>
+              Peso actual:{' '}
+              <strong>{actual ? `${kg(actual.peso)}` : pesajes === null ? 'no se pudo leer' : 'sin pesajes'}</strong>
+              {actual && <> (pesado el {formatearDia(actual.fecha)})</>}
+              {actual?.gdp != null && <> · ganancia {Math.round(actual.gdp * 1000)} g por día</>}
+            </li>
+          </>
+        )}
         <li>Identificadores: {animal.identificadores.map((i) => `${i.tipo} ${i.valor}`).join(', ') || 'ninguno'}</li>
         <li>
           Madre: <Pariente id={animal.madreId} animales={animales} /> · Padre:{' '}
@@ -66,7 +70,7 @@ export default function TarjetaAnimal({ animal, animales, pesajes, hoy, enlaceFi
         </li>
       </ul>
 
-      {historial.length > 0 && (
+      {!soloRegistro && historial.length > 0 && (
         <details>
           <summary>Todos los pesajes ({historial.length})</summary>
           <ul>
@@ -84,7 +88,11 @@ export default function TarjetaAnimal({ animal, animales, pesajes, hoy, enlaceFi
           <Link to={`/animales/${animal.id}`}>Ver ficha completa</Link>
         </p>
       )}
-      <p className="nota">El Apgar es un dato de demostración. Los pesos sí vienen de los pesajes registrados.</p>
+      <p className="nota">
+        {soloRegistro
+          ? 'El Apgar es un dato de demostración. La consulta sin sesión solo muestra datos de registro; los pesos y el rancho se ven al iniciar sesión.'
+          : 'El Apgar es un dato de demostración. Los pesos sí vienen de los pesajes registrados.'}
+      </p>
     </article>
   )
 }
