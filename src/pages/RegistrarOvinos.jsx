@@ -1,29 +1,58 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSesion } from '../sesion/contexto.js'
+import { useConsulta } from '../useConsulta.js'
+import { etiquetaIdentificador, obtenerAnimales } from '../animales.js'
+import { RAZAS } from '../razas.js'
 import {
   FILAS_INICIALES,
   MAX_FILAS,
-  MENSAJE_ENVIADO,
+  ROLES_QUE_REGISTRAN,
   SEXOS,
   fechaHoy,
   filaEstaVacia,
   filaVacia,
   mensajeDeError,
-  prepararSolicitud,
-  solicitarRegistroOvinos,
+  prepararRegistro,
+  registrarOvino,
 } from '../ovinos.js'
 
 const filasNuevas = () => Array.from({ length: FILAS_INICIALES }, () => filaVacia())
+const SIN_ANIMALES = []
 
-// Tabla para llenar: cada fila es un ovino. Al enviar no se dan de alta: quedan
-// en espera de validación interna (ver contrato propuesto en src/ovinos.js).
+// Tabla para dar de alta ovinos: una fila por animal. Al registrar, cada fila se manda
+// a la API (POST /ranchos/{id}/animales). Las que entran se quitan de la tabla y aparecen
+// en Animales; las que fallan se quedan con su motivo para corregirlas.
 export default function RegistrarOvinos() {
   const { sesion, ranchoActivo } = useSesion()
   const [filas, setFilas] = useState(filasNuevas)
   const [errores, setErrores] = useState([])
+  const [errorPorFila, setErrorPorFila] = useState({}) // clave -> mensaje de la API
   const [enviando, setEnviando] = useState(false)
-  const [resultado, setResultado] = useState(null) // { tipo: 'ok', total } | { tipo: 'error', mensaje }
+  const [registrados, setRegistrados] = useState(null) // número de la última vez
+
+  const token = sesion?.token
+  const ranchoId = ranchoActivo?.id
+  const {
+    datos,
+    cargando: cargandoAnimales,
+    error: errorAnimales,
+    recargar: recargarAnimales,
+  } = useConsulta(token && ranchoId ? `${token}|${ranchoId}` : null, () =>
+    obtenerAnimales(token, ranchoId),
+  )
+  const animales = datos ?? SIN_ANIMALES
+
+  const activos = useMemo(() => animales.filter((a) => a.estado === 'activo'), [animales])
+  const hembras = useMemo(() => activos.filter((a) => a.sexo === 'H'), [activos])
+  const machos = useMemo(() => activos.filter((a) => a.sexo === 'M'), [activos])
+  const identificadoresExistentes = useMemo(
+    () =>
+      new Set(
+        animales.flatMap((a) => a.identificadores.map((i) => `${i.tipo}|${i.valor.toLowerCase()}`)),
+      ),
+    [animales],
+  )
 
   if (!sesion) {
     return (
@@ -31,6 +60,21 @@ export default function RegistrarOvinos() {
         <h1>Registrar ovinos</h1>
         <p>
           Inicia sesión para registrar ovinos. <Link to="/login">Ir a login</Link>
+        </p>
+      </section>
+    )
+  }
+
+  if (!ROLES_QUE_REGISTRAN.includes(sesion.usuario?.rol)) {
+    return (
+      <section>
+        <h1>Registrar ovinos</h1>
+        <p>
+          Tu usuario es de consulta: puede ver los animales, pero no registrarlos. Solo el
+          productor y las cuentas rama pueden dar de alta ovinos.
+        </p>
+        <p>
+          <Link to="/animales">Ver animales</Link>
         </p>
       </section>
     )
@@ -51,7 +95,8 @@ export default function RegistrarOvinos() {
 
   const cambiar = (clave, campo) => (evento) => {
     const valor = evento.target.value
-    setResultado(null)
+    setRegistrados(null)
+    setErrorPorFila(({ [clave]: _quitado, ...resto }) => resto)
     setFilas((actuales) =>
       actuales.map((fila) => (fila.clave === clave ? { ...fila, [campo]: valor } : fila)),
     )
@@ -67,62 +112,100 @@ export default function RegistrarOvinos() {
     )
   }
 
-  async function enviar(evento) {
+  async function registrar(evento) {
     evento.preventDefault()
-    setResultado(null)
-    const { errores: encontrados, ovinos } = prepararSolicitud(filas, hoy)
+    setRegistrados(null)
+    setErrorPorFila({})
+    const { errores: encontrados, ovinos } = prepararRegistro(filas, hoy, identificadoresExistentes)
     setErrores(encontrados)
     if (encontrados.length) return
 
     setEnviando(true)
-    try {
-      await solicitarRegistroOvinos(sesion.token, ranchoActivo.id, ovinos)
-      setResultado({ tipo: 'ok', total: ovinos.length })
-      setFilas(filasNuevas())
-    } catch (error) {
-      setResultado({ tipo: 'error', mensaje: mensajeDeError(error) })
-    } finally {
-      setEnviando(false)
+    const exitosas = new Set()
+    const fallidas = {}
+    // Una por una: así el resultado de cada fila es claro y no se satura la API.
+    for (const { clave, datos: ovino } of ovinos) {
+      try {
+        await registrarOvino(token, ranchoId, ovino)
+        exitosas.add(clave)
+      } catch (error) {
+        if (error?.status === 401) break // la sesión venció: api.js ya manda al login
+        fallidas[clave] = mensajeDeError(error)
+      }
+    }
+    setEnviando(false)
+    setErrorPorFila(fallidas)
+    setRegistrados(exitosas.size)
+    if (exitosas.size) {
+      setFilas((actuales) => {
+        const restantes = actuales.filter((fila) => !exitosas.has(fila.clave))
+        return restantes.length ? restantes : filasNuevas()
+      })
+      recargarAnimales()
     }
   }
 
-  const campoTexto = (fila, campo, etiqueta, extra = {}) => (
+  const campoTexto = (fila, indice, campo, etiqueta) => (
     <input
       type="text"
       value={fila[campo]}
       onChange={cambiar(fila.clave, campo)}
-      aria-label={`${etiqueta} de la fila ${filas.indexOf(fila) + 1}`}
+      aria-label={`${etiqueta} de la fila ${indice + 1}`}
       maxLength={64}
       disabled={enviando}
-      {...extra}
     />
   )
+
+  const lista = (fila, indice, campo, etiqueta, opciones) => (
+    <select
+      value={fila[campo]}
+      onChange={cambiar(fila.clave, campo)}
+      aria-label={`${etiqueta} de la fila ${indice + 1}`}
+      disabled={enviando}
+    >
+      <option value="">{opciones.length ? 'Sin dato' : 'No hay en el rancho'}</option>
+      {opciones.map(({ valor, texto }) => (
+        <option key={valor} value={valor}>
+          {texto}
+        </option>
+      ))}
+    </select>
+  )
+
+  const opcionesMadre = hembras.map((a) => ({ valor: a.id, texto: etiquetaIdentificador(a) }))
+  const opcionesPadre = machos.map((a) => ({ valor: a.id, texto: etiquetaIdentificador(a) }))
+  const opcionesRaza = RAZAS.map((r) => ({ valor: r.id, texto: r.nombre }))
+  const fallaron = Object.keys(errorPorFila).length
 
   return (
     <section>
       <h1>Registrar ovinos</h1>
       <p>
-        Rancho: <strong>{ranchoActivo.nombre}</strong>. Llena una fila por ovino y envía la tabla.
-        Los ovinos no se agregan de inmediato: primero pasan por una validación interna.
+        Rancho: <strong>{ranchoActivo.nombre}</strong>. Llena una fila por ovino y presiona
+        Registrar. Los ovinos aparecen de inmediato en <Link to="/animales">Animales</Link>.
       </p>
 
-      {resultado?.tipo === 'ok' && (
-        <div role="status">
-          <p className="estado estado--ok">{MENSAJE_ENVIADO}</p>
-          <p>
-            Enviaste {resultado.total} {resultado.total === 1 ? 'ovino' : 'ovinos'}. Aparecerán en
-            tu inventario cuando se validen.
-          </p>
-        </div>
-      )}
-      {resultado?.tipo === 'error' && (
+      {cargandoAnimales && <p>Cargando los animales del rancho para elegir madre y padre…</p>}
+      {errorAnimales && (
         <p className="estado estado--error" role="alert">
-          {resultado.mensaje}
+          No se pudieron cargar los animales del rancho: {errorAnimales}
+        </p>
+      )}
+
+      {registrados !== null && registrados > 0 && (
+        <p className="estado estado--ok" role="status">
+          {registrados === 1 ? 'Se registró 1 ovino.' : `Se registraron ${registrados} ovinos.`}
+        </p>
+      )}
+      {fallaron > 0 && (
+        <p className="estado estado--error" role="alert">
+          {fallaron === 1 ? '1 fila no se registró' : `${fallaron} filas no se registraron`}: revisa el
+          motivo en la tabla, corrígela y vuelve a registrar.
         </p>
       )}
       {errores.length > 0 && (
         <div className="estado estado--error" role="alert">
-          <p>Revisa la tabla antes de enviar:</p>
+          <p>Revisa la tabla antes de registrar:</p>
           <ul>
             {errores.map((error, indice) => (
               <li key={indice}>
@@ -134,7 +217,7 @@ export default function RegistrarOvinos() {
         </div>
       )}
 
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={registrar} noValidate>
         <div className="tabla-contenedor">
           <table className="tabla tabla--captura">
             <thead>
@@ -146,61 +229,66 @@ export default function RegistrarOvinos() {
                 <th scope="col">Sexo</th>
                 <th scope="col">Fecha de nacimiento</th>
                 <th scope="col">Raza</th>
-                <th scope="col">Madre (arete)</th>
-                <th scope="col">Padre (arete)</th>
+                <th scope="col">Madre</th>
+                <th scope="col">Padre</th>
                 <th scope="col">
                   <span className="solo-lectores">Quitar fila</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {filas.map((fila, indice) => (
-                <tr key={fila.clave} className={filasConError.has(indice + 1) ? 'fila--error' : undefined}>
-                  <th scope="row">{indice + 1}</th>
-                  <td>{campoTexto(fila, 'arete', 'Arete')}</td>
-                  <td>{campoTexto(fila, 'siniiga', 'SINIIGA')}</td>
-                  <td>{campoTexto(fila, 'folio', 'Folio')}</td>
-                  <td>
-                    <select
-                      value={fila.sexo}
-                      onChange={cambiar(fila.clave, 'sexo')}
-                      aria-label={`Sexo de la fila ${indice + 1}`}
-                      disabled={enviando}
-                    >
-                      <option value="">Elegir…</option>
-                      {SEXOS.map(({ valor, texto }) => (
-                        <option key={valor} value={valor}>
-                          {texto}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      type="date"
-                      value={fila.fechaNacimiento}
-                      max={hoy}
-                      onChange={cambiar(fila.clave, 'fechaNacimiento')}
-                      aria-label={`Fecha de nacimiento de la fila ${indice + 1}`}
-                      disabled={enviando}
-                    />
-                  </td>
-                  <td>{campoTexto(fila, 'raza', 'Raza')}</td>
-                  <td>{campoTexto(fila, 'madre', 'Madre (arete)')}</td>
-                  <td>{campoTexto(fila, 'padre', 'Padre (arete)')}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="boton boton--secundario"
-                      onClick={() => quitarFila(fila.clave)}
-                      disabled={enviando || filas.length === 1}
-                      aria-label={`Quitar la fila ${indice + 1}`}
-                    >
-                      Quitar
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filas.map((fila, indice) => {
+                const errorApi = errorPorFila[fila.clave]
+                const conError = errorApi || filasConError.has(indice + 1)
+                return [
+                  <tr key={fila.clave} className={conError ? 'fila--error' : undefined}>
+                    <th scope="row">{indice + 1}</th>
+                    <td>{campoTexto(fila, indice, 'arete', 'Arete')}</td>
+                    <td>{campoTexto(fila, indice, 'siniiga', 'SINIIGA')}</td>
+                    <td>{campoTexto(fila, indice, 'folio', 'Folio')}</td>
+                    <td>
+                      {lista(
+                        fila,
+                        indice,
+                        'sexo',
+                        'Sexo',
+                        SEXOS.map(({ valor, texto }) => ({ valor, texto })),
+                      )}
+                    </td>
+                    <td>
+                      <input
+                        type="date"
+                        value={fila.fechaNacimiento}
+                        max={hoy}
+                        onChange={cambiar(fila.clave, 'fechaNacimiento')}
+                        aria-label={`Fecha de nacimiento de la fila ${indice + 1}`}
+                        disabled={enviando}
+                      />
+                    </td>
+                    <td>{lista(fila, indice, 'razaId', 'Raza', opcionesRaza)}</td>
+                    <td>{lista(fila, indice, 'madreId', 'Madre', opcionesMadre)}</td>
+                    <td>{lista(fila, indice, 'padreId', 'Padre', opcionesPadre)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="boton boton--secundario"
+                        onClick={() => quitarFila(fila.clave)}
+                        disabled={enviando || filas.length === 1}
+                        aria-label={`Quitar la fila ${indice + 1}`}
+                      >
+                        Quitar
+                      </button>
+                    </td>
+                  </tr>,
+                  errorApi && (
+                    <tr key={`${fila.clave}-error`} className="fila--error">
+                      <td colSpan={10} role="alert">
+                        Fila {indice + 1}: {errorApi}
+                      </td>
+                    </tr>
+                  ),
+                ]
+              })}
             </tbody>
           </table>
         </div>
@@ -215,10 +303,10 @@ export default function RegistrarOvinos() {
             Agregar fila
           </button>
           <button type="submit" className="boton" disabled={enviando || llenas === 0}>
-            {enviando ? 'Enviando…' : 'Enviar para validación'}
+            {enviando ? 'Registrando…' : 'Registrar'}
           </button>
           <span className="acciones__resumen">
-            {llenas} {llenas === 1 ? 'ovino listo' : 'ovinos listos'} para enviar
+            {llenas} {llenas === 1 ? 'ovino listo' : 'ovinos listos'} para registrar
           </span>
         </div>
       </form>

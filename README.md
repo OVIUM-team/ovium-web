@@ -63,7 +63,8 @@ src/
 ├── App.jsx             # Rutas: /login, /ranchos, /animales y /ovinos/nuevo
 ├── api.js              # Cliente de la API (usa VITE_API_URL)
 ├── ranchos.js          # Lista de ranchos y filtro por productor
-├── ovinos.js           # Registro de ovinos: validación y envío a validación interna
+├── ovinos.js           # Registro de ovinos: validación y alta con la API
+├── razas.js            # Catálogo de razas (IDs del seed)
 ├── sesion/
 │   ├── SesionProvider.jsx  # Sesión, ranchos y rancho activo
 │   └── contexto.js         # useSesion()
@@ -99,21 +100,19 @@ Si la API responde con error, `api` lanza un `ApiError` con `status` y `data`.
 
 ### Registrar ovinos (`/ovinos/nuevo`)
 
-Tabla para llenar: una fila por ovino (arete, SINIIGA, folio, sexo, fecha de nacimiento,
-raza, madre y padre). Al enviar, los ovinos **no se dan de alta**: quedan en espera de
-validación interna y la pantalla avisa "Ovinos registrados, en espera de validación interna."
+Tabla para dar de alta ovinos: una fila por animal (arete, SINIIGA, folio, sexo, fecha de
+nacimiento, raza, madre y padre). Raza, madre y padre se eligen de listas: las razas salen
+del catálogo del seed (`src/razas.js`) y madre/padre de los animales activos del rancho.
 
-Cada fila necesita al menos un arete, SINIIGA o folio, y el sexo. Las filas vacías se ignoran.
+Al presionar **Registrar**, cada fila se manda a `POST /ranchos/{id}/animales` (alta
+inmediata). Las filas que entran se quitan de la tabla y aparecen en **Animales**; las que
+fallan se quedan con su motivo (por ejemplo, un arete que ya existe) para corregirlas.
+Cada fila lleva su propio id, así que reintentarla no crea duplicados.
 
-> **Pendiente de backend.** Hoy `POST /ranchos/{id}/animales` da de alta al instante y no
-> existe un flujo de pendientes. La pantalla usa este contrato **propuesto** (detalle en
-> `src/ovinos.js`), por acordar con el equipo de backend:
->
-> `POST /ranchos/{id}/solicitudes-ovinos` con `{ "ovinos": [{ sexo, fecha_nacimiento, raza,
-> madre_arete, padre_arete, identificadores: [{ tipo, valor }] }] }` → `201 { id, estado: "pendiente", total }`
->
-> Mientras el endpoint no exista la API responde 404 y la pantalla lo avisa en vez de
-> fingir que se registró.
+Solo el productor y las cuentas rama pueden registrar; técnico y asociación ven un aviso.
+
+> Pendiente de backend: `GET /razas` para no tener el catálogo fijo en la web, y decidir si
+> los registros del cliente pasan por una validación interna antes del alta.
 
 ### Probar la conexión con la API
 
