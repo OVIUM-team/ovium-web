@@ -1,4 +1,5 @@
 import api from './api.js'
+import { nombreRaza } from './razas.js'
 
 // Contrato real de la API (ovium-backend, /ranchos/{id}/animales):
 //   GET .../animales                   -> [{ id, sexo, raza_id, estado, fecha_nacimiento }]
@@ -33,21 +34,11 @@ export function etiquetaIdentificador(animal) {
   return principal ? `${principal.tipo} ${principal.valor}` : 'Sin identificador'
 }
 
-// La API todavía no tiene un endpoint de razas (solo guarda raza_id). Mientras tanto, estas son las
-// razas que carga el seed de ovium-backend: sus ids son fijos (uuid5), así que valen en cualquier
-// base sembrada con él. Una raza que no esté aquí se muestra con un fragmento de su id.
-const RAZAS_CONOCIDAS = {
-  'eadf6aed-76cc-5c3e-873b-2a08cd8806fc': 'Pelibuey',
-  'b860176f-f58a-5ec4-977f-1d7fd1c9b971': 'Dorper',
-  '435b2adb-e343-586f-a2ca-ff7a598f3db3': 'Katahdin',
-  '93e06da6-71a0-534f-93cb-1e449b96137e': 'Suffolk',
-  'bef5f109-0e53-5623-ae6e-175dff7e4faa': 'Rambouillet',
-  '24a86f40-92a2-542a-8db0-3383481ee4ed': 'Cruza',
-}
-
+// La API todavía no tiene GET /razas: el nombre sale del catálogo fijo de src/razas.js.
+// Si llega un id que no está en el catálogo, se muestra un fragmento del id.
 export function etiquetaRaza(razaId) {
   if (!razaId) return 'Sin raza'
-  return RAZAS_CONOCIDAS[razaId] ?? `Raza …${razaId.slice(-4)}`
+  return nombreRaza(razaId) ?? `Raza …${razaId.slice(-4)}`
 }
 
 // Devuelve todos los animales del rancho (activos y dados de baja), ya con padres y crías calculados.
@@ -126,7 +117,7 @@ export async function obtenerPesajes(token, rancho_id, animal_id) {
   }
 }
 
-function mapearPesajes(lista) {
+export function mapearPesajes(lista) {
   return lista.map((p) => ({
     fecha: p.fecha,
     tipo: p.tipo,

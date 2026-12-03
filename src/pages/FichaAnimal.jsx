@@ -11,13 +11,14 @@ import QrArete from '../components/QrArete.jsx'
 import { SIGNOS_APGAR, UMBRAL_APGAR, datosNacimiento, textoQr, vitalidad } from '../datosDemo.js'
 import { useSesion } from '../sesion/contexto.js'
 import { useConsulta } from '../useConsulta.js'
+import { obtenerPesajes as obtenerPesajesApi } from '../pesajes.js'
 import {
   etiquetaIdentificador,
   etiquetaRaza,
   etiquetaSexo,
   obtenerAnimales,
+  mapearPesajes,
   obtenerBaja,
-  obtenerPesajes,
   resumenPesos,
   TIPOS_PESAJE,
 } from '../animales.js'
@@ -123,14 +124,17 @@ export default function FichaAnimal() {
       const baja = actual?.estado === 'baja' ? await obtenerBaja(token, ranchoId, animalId) : null
       // La cartilla es un extra: si falla, la ficha se muestra igual.
       const cartilla = actual ? await obtenerCartilla(token, ranchoId, animalId).catch(() => null) : null
-      const pesajes = actual ? await obtenerPesajes(token, ranchoId, animalId) : null
-      return { animales, baja, cartilla, pesajes }
+      // Los pesajes también son un extra: si fallan, la ficha se muestra igual.
+      const pesajesApi = actual ? await obtenerPesajesApi(token, ranchoId, animalId).catch(() => null) : null
+      return { animales, baja, cartilla, pesajesApi }
     },
   )
+
   const animales = datos?.animales ?? SIN_ANIMALES
   const baja = datos?.baja ?? null
   const cartilla = datos?.cartilla ?? null
-  const pesajes = datos?.pesajes ?? null
+  const pesajesApi = datos?.pesajesApi ?? null
+  const pesajes = pesajesApi ? mapearPesajes(pesajesApi.pesajes) : null
 
   if (!sesion) {
     return (
@@ -235,17 +239,47 @@ export default function FichaAnimal() {
                 Peso al nacer: {nacimiento.pesoAlNacerKg} kg{pesoReal === undefined && ' (de demostración)'}
               </li>
             </ul>
-            {pesajes?.length > 0 && (
+            <h3>Pesajes</h3>
+            {pesajesApi === null ? (
+              <p>No se pudieron consultar los pesajes.</p>
+            ) : (
               <>
-                <h3>Pesajes</h3>
-                <ul>
-                  {[...pesajes].reverse().map((p) => (
-                    <li key={`${p.fecha}-${p.tipo}`}>
-                      {formatearDia(p.fecha)} · {TIPOS_PESAJE[p.tipo] ?? p.tipo} · {p.peso} kg
-                      {p.gdp != null && <> · {Math.round(p.gdp * 1000)} g por día</>}
-                    </li>
-                  ))}
-                </ul>
+                <p>
+                  Edad actual:{' '}
+                  {pesajesApi.edad_actual
+                    ? `${pesajesApi.edad_actual.meses} meses y ${pesajesApi.edad_actual.dias} días`
+                    : 'No disponible'}
+                </p>
+                {pesajesApi.pesajes.length === 0 ? (
+                  <p>Sin pesajes registrados.</p>
+                ) : (
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Edad al pesaje</th>
+                        <th scope="col">Peso (kg)</th>
+                        <th scope="col">Ganancia diaria (kg/día)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pesajesApi.pesajes.map((pesaje) => (
+                        <tr key={pesaje.id}>
+                          <td>{formatearDia(pesaje.fecha)}</td>
+                          <td>{TIPOS_PESAJE[pesaje.tipo] ?? pesaje.tipo}</td>
+                          <td>
+                            {pesaje.edad_al_pesaje
+                              ? `${pesaje.edad_al_pesaje.meses} meses y ${pesaje.edad_al_pesaje.dias} días`
+                              : 'No disponible'}
+                          </td>
+                          <td>{pesaje.peso}</td>
+                          <td>{pesaje.gdp_kg_dia ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </>
             )}
             <table className="tabla tabla--apgar">
