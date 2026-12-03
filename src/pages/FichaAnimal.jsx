@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useSesion } from '../sesion/contexto.js'
 import { useConsulta } from '../useConsulta.js'
+import { obtenerPesajes } from '../pesajes.js'
 import {
   etiquetaIdentificador,
   etiquetaRaza,
@@ -43,6 +44,14 @@ export default function FichaAnimal() {
       return { animales, baja }
     },
   )
+
+const consultaPesajes = useConsulta(
+  token && ranchoId && animalId
+    ? `${token}|${ranchoId}|${animalId}|pesajes`
+    : null,
+  () => obtenerPesajes(token, ranchoId, animalId),
+)
+
   const animales = datos?.animales ?? SIN_ANIMALES
   const baja = datos?.baja ?? null
 
@@ -105,6 +114,58 @@ export default function FichaAnimal() {
                   : 'Ninguno'}
               </li>
             </ul>
+
+<h2>Pesajes</h2>
+
+{consultaPesajes.cargando && <p>Cargando pesajes…</p>}
+
+{consultaPesajes.error && (
+  <p className="estado estado--error" role="alert">
+    No se pudieron consultar los pesajes: {consultaPesajes.error}
+  </p>
+)}
+
+{!consultaPesajes.cargando &&
+  !consultaPesajes.error &&
+  consultaPesajes.datos && (
+    <>
+      <p>
+        Edad actual:{' '}
+        {consultaPesajes.datos.edad_actual
+          ? `${consultaPesajes.datos.edad_actual.meses} meses y ${consultaPesajes.datos.edad_actual.dias} días`
+          : 'No disponible'}
+      </p>
+
+      {consultaPesajes.datos.pesajes.length === 0 ? (
+        <p>Sin pesajes registrados.</p>
+      ) : (
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Edad al pesaje</th>
+              <th scope="col">Peso (kg)</th>
+              <th scope="col">Ganancia diaria (kg/día)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {consultaPesajes.datos.pesajes.map((pesaje) => (
+              <tr key={pesaje.id}>
+                <td>{pesaje.fecha}</td>
+                <td>
+                  {pesaje.edad_al_pesaje
+                    ? `${pesaje.edad_al_pesaje.meses} meses y ${pesaje.edad_al_pesaje.dias} días`
+                    : 'No disponible'}
+                </td>
+                <td>{pesaje.peso}</td>
+                <td>{pesaje.gdp_kg_dia ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  )}
 
             <h2>Genealogía</h2>
             <ul>
