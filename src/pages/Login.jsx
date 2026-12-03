@@ -1,9 +1,36 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import Formulario from '../components/Formulario.jsx'
 import api from '../api.js'
+import { useSesion } from '../sesion/contexto.js'
 
 export default function Login() {
+  const navigate = useNavigate()
+  const sesionVencida = useLocation().state?.sesionVencida === true
+  const { iniciarSesion } = useSesion()
   const [estado, setEstado] = useState(null) // null | 'probando' | 'ok' | 'error'
   const [mensaje, setMensaje] = useState('')
+
+  // Inicio de sesión: POST /auth/login con { username: correo, password } -> { access_token }.
+  // Luego GET /auth/session con el token -> { sub, role, ranch_ids }.
+  async function entrar({ correo, contrasena }) {
+    try {
+      const { access_token: token } = await api.post('/auth/login', {
+        username: correo,
+        password: contrasena,
+      })
+      const sesion = await api.get('/auth/session', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      iniciarSesion({ token, usuario: { id: sesion.sub, rol: sesion.role } })
+      navigate('/ranchos')
+    } catch (error) {
+      if (error.name === 'ApiError' && error.status === 401) {
+        throw new Error('Correo o contraseña incorrectos.')
+      }
+      throw new Error(error.message)
+    }
+  }
 
   // Llamada de prueba a la API: GET /health
   async function probarConexion() {
@@ -27,6 +54,20 @@ export default function Login() {
   return (
     <section>
       <h1>Login</h1>
+      {sesionVencida && (
+        <p className="estado estado--error" role="alert">
+          Tu sesión venció. Inicia sesión de nuevo.
+        </p>
+      )}
+      <Formulario
+        campos={[
+          { nombre: 'correo', etiqueta: 'Correo', tipo: 'email', requerido: true },
+          { nombre: 'contrasena', etiqueta: 'Contraseña', tipo: 'password', requerido: true },
+        ]}
+        textoBoton="Entrar"
+        onSubmit={entrar}
+      />
+      <hr />
       <button type="button" onClick={probarConexion} disabled={estado === 'probando'}>
         {estado === 'probando' ? 'Probando…' : 'Probar conexión'}
       </button>

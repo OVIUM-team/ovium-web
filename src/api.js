@@ -11,6 +11,18 @@ export class ApiError extends Error {
   }
 }
 
+// Aviso de sesión vencida: si la API responde 401 a una petición que llevaba un token
+// (Authorization: Bearer ...), se llama al manejador con ese token. El login no lo dispara
+// porque no manda token: ahí un 401 significa credenciales incorrectas.
+let manejadorSesionVencida = null
+
+export function alVencerSesion(manejador) {
+  manejadorSesionVencida = manejador
+  return () => {
+    if (manejadorSesionVencida === manejador) manejadorSesionVencida = null
+  }
+}
+
 async function request(path, { method = 'GET', body, headers, ...options } = {}) {
   if (!API_URL) {
     throw new Error('Falta VITE_API_URL. Copia .env.example a .env y reinicia npm run dev.')
@@ -30,6 +42,10 @@ async function request(path, { method = 'GET', body, headers, ...options } = {})
   // 204 No Content o cuerpo vacío => null
   const text = await response.text()
   const data = text ? JSON.parse(text) : null
+
+  if (response.status === 401 && headers?.Authorization?.startsWith('Bearer ')) {
+    manejadorSesionVencida?.(headers.Authorization.slice('Bearer '.length))
+  }
 
   if (!response.ok) {
     throw new ApiError(`Error ${response.status} en ${method} ${path}`, response.status, data)
