@@ -1,5 +1,7 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useCallback } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSesion } from '../sesion/contexto.js'
+import Bienvenida from './Bienvenida.jsx'
 import SelectorRancho from './SelectorRancho.jsx'
 
 // Barra superior + contenido. Se usa como ruta padre en App.jsx:
@@ -14,13 +16,27 @@ const enlaces = [
 
 export default function Layout({ titulo = 'Ovium', children }) {
   const { sesion, cerrarSesion } = useSesion()
+  const navigate = useNavigate()
+  const { pathname, state } = useLocation()
+
+  // Login manda `bienvenida` en el state de la navegación. Al terminar el saludo se limpia
+  // para que no se repita al recargar la página.
+  const mostrarBienvenida = Boolean(sesion) && state?.bienvenida === true
+  const terminarBienvenida = useCallback(
+    () => navigate(pathname, { replace: true, state: null }),
+    [navigate, pathname],
+  )
+
+  // Con sesión iniciada el login ya no se ofrece: se entra una sola vez.
+  const visibles = sesion ? enlaces.filter(({ to }) => to !== '/login') : enlaces
 
   return (
     <div className="layout">
+      {mostrarBienvenida && <Bienvenida onTermina={terminarBienvenida} />}
       <header className="layout__barra">
         <span className="layout__marca">{titulo}</span>
         <nav className="layout__menu">
-          {enlaces.map(({ to, texto }) => (
+          {visibles.map(({ to, texto }) => (
             <NavLink key={to} to={to} className="layout__enlace">
               {texto}
             </NavLink>

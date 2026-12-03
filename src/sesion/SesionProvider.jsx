@@ -69,9 +69,11 @@ export function SesionProvider({ children }) {
     setSesion({ token, usuario, ranchoActivoId: null })
   }, [])
 
+  // Salir cierra la sesión y lleva al login, que es lo único que se ve sin sesión.
   const cerrarSesion = useCallback(() => {
     setSesion(null)
-  }, [])
+    navigate('/login', { replace: true })
+  }, [navigate])
 
   const setRanchoActivo = useCallback((id) => {
     setSesion((actual) => (actual ? { ...actual, ranchoActivoId: String(id) } : actual))
